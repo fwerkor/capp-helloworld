@@ -1,67 +1,74 @@
 # CapOS 应用配置文件
-version: "1.0"  # 配置文件版本
+version: "1.1"  # 配置文件版本；示例已升级到 1.1 增强格式
 
 # 应用基础信息（必填/核心元数据）
 app:
-  name: helloworld          # 应用唯一名称（必填）
-  version: v0.1.0           # 应用版本
+  name: helloworld          # 应用唯一名称（必填，只能包含小写字母、数字和下划线）
+  version: v0.2.0           # 应用版本
   nickname: Hello World!    # 应用显示名称
-  description: A sample CapOS APP  # 应用简要介绍
+  description: A sample CapOS APP with Web UI and hostexec demo  # 应用简要介绍
   source: https://github.com/fwerkor/capp-helloworld  # 应用源码地址
   author: Castronaut <caoyuhang@fwerkor.com>  # 应用作者
   vendor: FWERKOR           # 应用运营者
   license: MIT License      # 应用许可证
   docs: https://github.com/fwerkor/capp-helloworld  # 应用文档
 
-# 应用依赖配置（支持多值，用列表格式）
+# 应用依赖配置
 dependencies:
-  opkg:                     # 对 opkg 软件包的依赖（多值示例：["capbox", "curl"]）
-    - capbox
-  capp: []                  # 对其它 APP 的依赖（空列表表示无依赖，可添加如 ["app1", "app2"]）
+  opkg: []                  # 对 opkg 软件包的依赖（示例应用无额外依赖）
+  capp: []                  # 对其它 APP 的依赖（示例应用无依赖）
 
 # 网络配置
 network:
-  host: false               # 是否接入 host 网络
-  publish: []               # 额外端口映射需求（多值格式：["8080:80", "9443:443"]）
+  host: false               # 是否接入 host 网络；示例应用使用普通用户网络
+  publish: []               # 额外端口映射需求；示例留空，交给用户在 CapOS 里按需配置
   service:
-    http: 80                # web 服务 HTTP 端口（详见：https://blog.fwerkor.com/archives/1116）
-    https: null             # web 服务 HTTPS 端口（填写后优先于 HTTP 端口）
-    https_skip_check: false # 是否跳过 HTTPS 服务的证书检查（true/false）
+    http: 80                # 桌面入口使用的服务端口；CapOS WebDesktop 使用这个入口
+    https: null             # 如应用只提供 HTTPS，可在这里声明
+    https_skip_check: false # 是否跳过 HTTPS 证书检查
   management:
-    http: null              # web 管理 HTTP 端口
-    https: null             # web 管理 HTTPS 端口（填写后优先于管理 HTTP 端口）
-    https_skip_check: false # 是否跳过 HTTPS 管理的证书检查（true/false）
+    http: null              # 独立管理入口；本示例没有单独管理端口
+    https: null
+    https_skip_check: false
 
 # 容器运行配置
 container:
   cmd:
-    exe: null               # 容器启动 CMD（留空使用镜像默认）
-    terminal: null          # 用户访问终端时调用的程序（如 /bin/bash）
+    exe: null               # 容器启动 CMD（留空使用镜像默认 ENTRYPOINT/CMD）
+    terminal: null          # 用户访问终端时调用的程序（如 /bin/sh、/bin/bash）
   volumes:
-    data: null              # 容器内持久化数据存储路径（如 /app/data）
-    from: []                # 从其它容器挂载卷（多值格式：["container-name:/path"]）
-    extra: []               # 额外挂载需求（多值格式：["/etc/config:/app/sysconf:rw", "/host/log:/app/log:ro"]）
-  tmpfs: null               # 容器挂载临时文件系统（如 /tmp:size=100m）
+    data: null              # 容器内持久化数据路径；示例应用无持久化目录
+    from: []                # 从其它应用挂载卷；示例留空
+    extra: []               # 额外挂载需求；示例留空
+  tmpfs: null               # 临时文件系统挂载；示例留空
   privileges:
-    enabled: false          # 是否启用特权模式（true/false，启用后覆盖其他权限配置）
-    capabilities:           # 容器 capabilities（默认无任何权限）
-      - NET_BIND_SERVICE
-    allow_new_privs: false  # 是否允许容器进程提权（true/false）
-  systemd: false            # 是否为容器启用 systemd（true/false）
+    enabled: false          # 是否启用特权模式；示例应用不需要
+    capabilities: []        # 示例应用不申请额外 capabilities，便于普通用户安装
+    allow_new_privs: false  # 是否允许容器进程提权
+  systemd: false            # 是否为容器启用 systemd
   resources:
-    memory_reserved: null   # 预留内存容量（如 1G）
-    shm_size: null          # /dev/shm 大小（如 256m）
-  environment: []           # 附加环境变量配置（多值格式：["KEY1=VALUE1", "KEY2=VALUE2"]）
-  devices: []               # 附加设备挂载（多值格式：["/dev/ttyUSB0:/dev/ttyUSB0", "/dev/sda1:/dev/sda1"]）
+    memory_reserved: null   # 预留内存容量
+    shm_size: null          # /dev/shm 大小
+  environment:
+    PORT: "80"              # 应用在容器内部监听的端口；不是宿主机端口映射
+  devices: []               # 附加设备挂载；示例留空
+
+# 宿主机受控命令执行能力
+host:
+  exec:
+    enabled: true           # 演示应用如何以所属 Linux 用户身份受控调用宿主机命令
+    allow:
+      - command: /bin/date      # 白名单命令；示例用于读取宿主机时间
+      - command: /usr/bin/date
 
 # 健康检查配置
 healthcheck:
-  enabled: true             # 是否启用健康检查
-  cmd: curl -f "http://localhost/"  # 健康检查命令
-  interval: 30s             # 健康检查间隔
-  retries: 3                # 健康检查重试次数
-  start_period: 5s          # 健康检查启动等待时间
-  timeout: 10s              # 健康检查超时时间
+  enabled: false            # 运行镜像是 scratch，默认没有 curl/sh，示例因此关闭 healthcheck
+  cmd: null                 # 如切换到带健康检查工具的镜像，可改成具体命令
+  interval: 30s
+  retries: 3
+  start_period: 5s
+  timeout: 10s
 
 # 构建配置
 build:

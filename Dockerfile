@@ -17,12 +17,10 @@ COPY . .
 # 构建参数
 ARG TARGETOS
 ARG TARGETARCH
-ARG APP_VERSION
-ARG BUILD_TIME
 ARG APP_NAME
 ARG APP_VERSION
 ARG APP_DESCRIPTION
-ARG BUILD_TIME=$(date +%Y%m%d-%H%M%S)
+ARG BUILD_TIME=unknown
 
 # 编译应用
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
@@ -45,7 +43,7 @@ ARG APP_AUTHOR
 ARG APP_VENDOR
 ARG APP_LICENSE
 ARG APP_DOCS
-ARG BUILD_TIME=$(date +%Y%m%d-%H%M%S)
+ARG BUILD_TIME=unknown
 LABEL org.opencontainers.image.title="${APP_NAME}" \
       org.opencontainers.image.description="${APP_DESCRIPTION}" \
       org.opencontainers.image.source="${APP_SOURCE}" \
@@ -62,6 +60,8 @@ COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /output/app /app
 COPY templates /app/templates
 COPY static /app/static
+
+EXPOSE 80
 
 # 设置入口点
 ENTRYPOINT ["/app/app"]

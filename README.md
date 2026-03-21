@@ -1,21 +1,25 @@
-# CapOS APP exmaple `HelloWorld`
+# CapOS APP example `HelloWorld`
 
-This is a very simplified example of CapOS application source code. It uses the Go programming language to implement a HelloWorld program.
+This repository is a small but runnable CapOS application example.
 
-You can directly modify this repository to build your own applications.
+It now demonstrates:
+- a Web UI exposed through `network.service.http`
+- a CPK `1.1` manifest
+- frontend code that works behind the CapOS desktop proxy
+- an optional `host.exec` example for reading host time through CapOS
 
 ## Repository Description
 
-```
+```text
 .
-├── bin              —> Compilation results
-├── config.yaml      —> Config
+├── bin
+├── config.yaml
 ├── Dockerfile
 ├── go.mod
 ├── go.sum
 ├── handlers
-│   └── handlers.go 
-├── main.go          —> Main program
+│   └── handlers.go
+├── main.go
 ├── Makefile
 ├── README.md
 ├── static
@@ -27,14 +31,20 @@ You can directly modify this repository to build your own applications.
     └── index.html
 ```
 
+## Notes
+
+- The sample service listens on port `80` inside the container.
+- The desktop entry for CapOS should use `network.service.http`, not `management`.
+- `host.exec` is optional, but this sample includes a minimal demo endpoint at `/api/host-time`.
+- Frontend API requests use relative URLs so the app can be embedded by the CapOS web desktop proxy.
+- Healthcheck is disabled in this sample because the runtime image is `scratch`, so shell-based checks like `curl` are not available by default.
+
 ## Modification Steps
 
-* You can delete `main.go`, `go.mod`, `go.sum`, `handlers`, `static`, and `template` from this repository as needed and replace them with your own programs. If you are not using Go, please modify `Dockerfile`.
-* Modify `config.yaml` and fill in your project information.
-* Run `make` in the project directory.
-* Check the compilation results in the `bin` directory and extract the `cpk` file.
-* If you wish to publish your application to the FWERKOR official app store, contact admin@fwerkor.com
-
+- Replace the Go app with your own application if needed.
+- Update `config.yaml` to describe your CPK metadata.
+- Run `make` in the project directory.
+- Check the `bin` directory for the generated image tar files and `.cpk` package.
 
 ## License
 

@@ -16,25 +16,13 @@ APP_LICENSE := $(shell yq eval '.app.license' $(CONFIG_YAML))
 APP_DOCS := $(shell yq eval '.app.docs' $(CONFIG_YAML))
 ARCHITECTURES := $(shell yq eval '.build.architectures | join(" ")' $(CONFIG_YAML))
 FILES_EXT := $(shell yq eval '.build.extra_files | join(" ")' $(CONFIG_YAML))
+APP_FILE_NAME := $(shell printf '%s' "$(APP_NAME)" | sed 's/[^a-z0-9_.-]/_/g')
+APP_CONFIG := $(abspath $(CONFIG_YAML))
 
 
 # 变量定义
 BIN_DIR := $(abspath bin)
-TEMP_DIR := .tmp
 BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
-
-APP_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "v0.0.0")
-APP_NICKNAME ?= unknown
-APP_DESCRIPTION ?= unknown
-APP_SOURCE ?= unknown
-APP_AUTHOR ?= unknown
-APP_VENDOR ?= unknown
-APP_LICENSE ?= unknown
-APP_DOCS ?= unknown
-
-# 默认架构列表
-ARCHITECTURES ?= amd64 arm64
-IMAGE_NAME ?= $(APP_NAME):$(APP_VERSION)
 TAR_PREFIX := $(BIN_DIR)/image_
 
 # 颜色定义
@@ -62,9 +50,6 @@ help:
 $(BIN_DIR):
 	@mkdir -p $(BIN_DIR)
 
-$(TEMP_DIR):
-	@mkdir -p $(TEMP_DIR)
-
 # 检查必需配置变量
 check-config:
 ifndef APP_NAME
@@ -83,11 +68,9 @@ build: check-config $(BIN_DIR)
 		TAR_FILE="$(TAR_PREFIX)$$arch.tar"; \
 		case $$arch in \
 			amd64) \
-				BUILDARCH="amd64"; \
 				TARGETARCH="amd64"; \
 				;; \
 			arm64) \
-				BUILDARCH="arm64"; \
 				TARGETARCH="arm64"; \
 				;; \
 			*) \
@@ -101,7 +84,6 @@ build: check-config $(BIN_DIR)
 			--output type=docker,dest=$$TAR_FILE \
 			--build-arg TARGETOS=linux \
 			--build-arg TARGETARCH=$$TARGETARCH \
-			--build-arg APP_VERSION=$(APP_VERSION) \
 			--build-arg BUILD_TIME=$(BUILD_TIME) \
 			--build-arg APP_NAME="$(APP_NAME)" \
 			--build-arg APP_VERSION="$(APP_VERSION)" \
@@ -118,17 +100,17 @@ build: check-config $(BIN_DIR)
 
 
 package: $(BIN_DIR)
-	$(eval APP_NAME := $(shell echo "$(APP_NAME)" | sed 's/[^a-zA-Z0-9.-]/-/g'))
 	$(eval TMP_DIR := $(shell mktemp -d))
-	$(eval APP_CONFIG := $(BIN_DIR)/../config.yaml)
 	
 	@for arch in $(ARCHITECTURES); do \
 		IMG_TAR="$(BIN_DIR)/image_$$arch.tar"; \
-		CPK_FILE="$(BIN_DIR)/$(APP_NAME)_$(APP_VERSION)_$$arch.cpk"; \
-		TMP_CPK_DIR="$(TMP_DIR)/$(APP_NAME)_$$arch"; \
+		CPK_FILE="$(BIN_DIR)/$(APP_FILE_NAME)_$(APP_VERSION)_$$arch.cpk"; \
+		TMP_CPK_DIR="$(TMP_DIR)/$(APP_FILE_NAME)_$$arch"; \
 		echo "处理架构 $$arch..."; \
+		if [ ! -f "$$IMG_TAR" ]; then \
+			echo "错误：镜像文件 $$IMG_TAR 不存在"; exit 1; \
+		fi; \
 		mkdir -p "$$TMP_CPK_DIR"; \
-		cd $(BIN_DIR)/..; \
 		cp "$$IMG_TAR" "$$TMP_CPK_DIR/image_$$arch.tar"; \
 		cp "$(APP_CONFIG)" "$$TMP_CPK_DIR/"; \
 		if [ -n "$(FILES_EXT)" ]; then \
@@ -136,14 +118,11 @@ package: $(BIN_DIR)
 				cp "$$file" "$$TMP_CPK_DIR/" 2>/dev/null || true; \
 			done; \
 		fi; \
-		cd "$$TMP_CPK_DIR" && tar -zcf "image_$$arch.tar.gz" *; \
-		cd $(BIN_DIR)/..; \
-		mv "$$TMP_CPK_DIR/image_$$arch.tar.gz" "$$CPK_FILE"; \
+		tar -C "$$TMP_CPK_DIR" -zcf "$$CPK_FILE" .; \
 		echo "已创建: $$CPK_FILE"; \
-		cd $(BIN_DIR)/..; \
 	done
 	@echo "正在创建多架构包..."
-	$(eval MULTI_ARCH_CPK := $(BIN_DIR)/$(APP_NAME)_$(APP_VERSION)_universal.cpk)
+	$(eval MULTI_ARCH_CPK := $(BIN_DIR)/$(APP_FILE_NAME)_$(APP_VERSION)_universal.cpk)
 	$(eval MULTI_TMP_DIR := $(TMP_DIR)/multiarch_unified)
 	@mkdir -p "$(MULTI_TMP_DIR)"
 	@cp "$(APP_CONFIG)" "$(MULTI_TMP_DIR)/" || { echo "错误：无法复制config.yaml"; exit 1; }
@@ -162,21 +141,14 @@ package: $(BIN_DIR)
 			echo "错误：架构 $$arch 的镜像文件 $$IMG_TAR 不存在"; exit 1; \
 		fi; \
 	done
-	@cd "$(MULTI_TMP_DIR)" && tar -zcf "../multiarch.cpk.tar.gz" *
-	@mv "$(TMP_DIR)/multiarch.cpk.tar.gz" "$(MULTI_ARCH_CPK)" || { echo "错误：无法生成多架构cpk包"; exit 1; }
+	@tar -C "$(MULTI_TMP_DIR)" -zcf "$(MULTI_ARCH_CPK)" . || { echo "错误：无法生成多架构cpk包"; exit 1; }
 	@echo "已创建多架构统一包: $(MULTI_ARCH_CPK)"
 	
 	@rm -rf $(TMP_DIR)
 	@echo "打包完成!"
 
-# 用于分割架构列表的逗号变量
-comma := ,
-
-
-
-
 # 清理构建文件
 clean:
 	@echo "$(YELLOW)清理构建文件...$(NC)"
-	@rm -rf $(BIN_DIR) $(TEMP_DIR) 2>/dev/null || true
+	@rm -rf $(BIN_DIR) 2>/dev/null || true
 	@echo "$(GREEN)清理完成！$(NC)"
