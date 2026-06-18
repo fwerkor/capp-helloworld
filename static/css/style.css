@@ -5,7 +5,7 @@
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
+    font-family: Inter, "Segoe UI", "Noto Sans SC", Arial, sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
     position: relative;
@@ -125,9 +125,23 @@ header h1 {
     min-width: 250px;
 }
 
-.detail-item i {
-    font-size: 1.5rem;
-    color: #4a6fa5;
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.2em;
+    height: 1.7em;
+    padding: 0 0.5em;
+    border-radius: 999px;
+    background: rgba(74, 111, 165, 0.14);
+    color: #28476d;
+    font-size: 0.72em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.detail-item .icon {
+    color: #28476d;
     margin-right: 15px;
 }
 
@@ -167,9 +181,9 @@ header h1 {
     box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
 }
 
-.feature i {
-    font-size: 2.5rem;
-    color: #4a6fa5;
+.feature-icon {
+    min-width: 4.2em;
+    height: 2.4em;
     margin-bottom: 15px;
 }
 
@@ -206,8 +220,9 @@ header h1 {
     gap: 10px;
 }
 
-.btn i {
-    font-size: 1.2rem;
+.btn .icon {
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
 }
 
 .primary {

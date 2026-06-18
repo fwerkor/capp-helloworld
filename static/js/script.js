@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     apiTestBtn.addEventListener('click', function() {
-        const restore = withBusy(apiTestBtn, '<i class="fas fa-spinner fa-spin"></i> 请求中...');
+        const restore = withBusy(apiTestBtn, '<span class="icon">...</span> 请求中...');
         fetch(endpoint('api/hello'))
             .then(response => response.json())
             .then(data => showResult(data))
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     hostTimeBtn.addEventListener('click', function() {
-        const restore = withBusy(hostTimeBtn, '<i class="fas fa-spinner fa-spin"></i> 请求中...');
+        const restore = withBusy(hostTimeBtn, '<span class="icon">...</span> 请求中...');
         fetch(endpoint('api/host-time'))
             .then(response => response.json())
             .then(data => showResult(data))
@@ -76,9 +76,9 @@ document.addEventListener('DOMContentLoaded', function() {
             String(now.getSeconds()).padStart(2, '0');
 
         timeElement.textContent = formattedTime;
-        timeUpdateBtn.innerHTML = '<i class="fas fa-check"></i> 已更新';
+        timeUpdateBtn.innerHTML = '<span class="icon">OK</span> 已更新';
         setTimeout(() => {
-            timeUpdateBtn.innerHTML = '<i class="fas fa-redo"></i> 更新时间';
+            timeUpdateBtn.innerHTML = '<span class="icon">SYNC</span> 更新时间';
         }, 1000);
     });
 
